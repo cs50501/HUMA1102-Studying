@@ -57,7 +57,9 @@ const DEFAULT_SETTINGS = {
 
     autoplay: false,
 
-    roundSize: "20"
+    roundSize: "20",
+
+    theoryOrder: "chronological",
 
 };
 
@@ -899,6 +901,17 @@ function go(newPage) {
 
     page = newPage;
 
+    // Start from the beginning whenever
+    // the Theory practice page is opened.
+
+    if (newPage === "Theory") {
+
+        settings.scope = "all";
+
+        settings.theoryOrder = "chronological";
+
+    }
+
     round = null;
 
     current = null;
@@ -1488,7 +1501,10 @@ function renderSetup() {
     if (page === "Listening") {
 
         description =
-            "Practice identifying recordings without seeing their titles.";
+            "Revise the course chronologically, " +
+            "starting from the earliest lecture. " +
+            "Questions are randomized within each week, " +
+            "with lecture references available before answering.";
 
 
         fields = `
@@ -1518,8 +1534,6 @@ function renderSetup() {
             )}
 
             ${answerFormatField()}
-
-            ${roundSizeField()}
 
             ${playbackFields()}
 
@@ -1604,9 +1618,27 @@ function renderSetup() {
 
             )}
 
-            ${answerFormatField()}
+            ${selectField(
 
-            ${roundSizeField()}
+                "theoryOrder",
+
+                "Question order",
+
+                [
+
+                    ["chronological", "Week 1 → Week 12"],
+
+                    ["random", "Randomized questions"],
+
+                    ["reverse", "Week 12 → Week 1"]
+
+                ],
+
+                settings.theoryOrder
+
+            )}
+
+            ${answerFormatField()}
 
         `;
 
@@ -1905,6 +1937,38 @@ function startRound() {
 
         pool = createMockQuestions();
 
+    } else if (page === "Theory") {
+
+        // First randomize the questions.
+
+        pool = shuffle(pool);
+
+
+        // Then group them by week if required.
+
+        if (settings.theoryOrder === "chronological") {
+
+            pool.sort(
+
+                (a, b) => a.week - b.week
+
+            );
+
+        } else if (settings.theoryOrder === "reverse") {
+
+            pool.sort(
+
+                (a, b) => b.week - a.week
+
+            );
+
+        }
+
+        // Random mode requires no additional sorting.
+        //
+        // Theory practice includes every question
+        // from the selected lecture scope.
+
     } else {
 
         pool = shuffle(pool);
@@ -1920,6 +1984,9 @@ function startRound() {
             );
 
         }
+
+
+
 
     }
 
