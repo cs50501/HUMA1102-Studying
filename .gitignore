@@ -1,0 +1,13 @@
+# Original high-quality recordings
+audio_original/
+
+# Temporary files
+*.tmp
+*.log
+
+# Windows files
+Thumbs.db
+desktop.ini
+
+# Editor settings
+.vscode/
