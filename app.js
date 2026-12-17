@@ -447,82 +447,52 @@ const lectureQuestions = facts.map(
 // 5.3 Listening questions
 // ----------------------------------------------
 
-const listeningTypes = [
+// ==============================================
+// 5.3 Listening questions
+// ==============================================
 
-    "title",
+// Complete repertoire for answer selection.
+// Duplicate composers are removed.
 
-    "composer",
-
-    "genre",
-
-    "period"
-
-];
-
-
-const listeningLabels = {
-
-    title: "composition",
-
-    composer: "composer",
-
-    genre: "genre",
-
-    period: "musical period"
-
-};
+const allSongTitles = unique(
+    songs.map(song => song.title)
+).sort((a, b) => a.localeCompare(b));
 
 
-const listeningQuestions = songs.flatMap(song => {
-
-    return listeningTypes.map(kind => {
-
-        const answer = song[kind];
-
-        const wrongAnswers = shuffle(
-
-            unique(
-                songs.map(item => item[kind])
-            ).filter(item => item !== answer)
-
-        ).slice(0, 3);
+const allComposerNames = unique(
+    songs.map(song => song.composer)
+).sort((a, b) => a.localeCompare(b));
 
 
-        return {
+// One question per recording.
 
-            id: "l" + song.id + kind,
+const listeningQuestions = songs.map(song => {
 
-            type: "listening",
+    return {
 
-            topic: "Listening",
+        id: "l" + song.id + "pair",
 
-            song: song,
+        type: "listening",
 
-            kind: kind,
+        topic: "Listening",
 
-            q: "Identify the " +
-                listeningLabels[kind] + ".",
+        song: song,
 
-            a: answer,
+        kind: "pair",
 
-            options: [
-                answer,
-                ...wrongAnswers
-            ],
+        q: "Identify the composition and its composer.",
 
-            aliases:
-                song.aliases?.[kind] || [],
+        a: `${song.title} — ${song.composer}`,
 
-            why:
-                song.composer + " — " +
-                song.title + ". " +
-                song.hint,
+        options: [],
 
-            references: []
+        aliases: [],
 
-        };
+        why: song.hint,
 
-    });
+        references: []
+
+    };
 
 });
 
@@ -1509,31 +1479,24 @@ function renderSetup() {
 
         fields = `
 
-            ${selectField(
+            <div class="warning-panel">
 
-                "listeningType",
+                <strong>Listening identification</strong>
 
-                "Question type",
+                <p>
+                    Select the correct composition
+                    and composer from the complete
+                    listening repertoire.
+                </p>
 
-                [
+                <p>
+                    Both selections must be correct.
+                    No partial marks are awarded.
+                </p>
 
-                    ["title", "Identify composition"],
+            </div>
 
-                    ["composer", "Identify composer"],
-
-                    ["genre", "Identify genre"],
-
-                    ["period", "Identify musical period"],
-
-                    ["mixed", "Mixed questions"]
-
-                ],
-
-                settings.listeningType
-
-            )}
-
-            ${answerFormatField()}
+            ${roundSizeField()}
 
             ${playbackFields()}
 
@@ -1899,16 +1862,6 @@ function startRound() {
 
         pool = enabledListeningQuestions();
 
-        if (settings.listeningType !== "mixed") {
-
-            pool = pool.filter(question =>
-
-                question.kind === settings.listeningType
-
-            );
-
-        }
-
     }
 
 
@@ -2173,6 +2126,13 @@ function loadQuestion() {
 
     }
 
+        // Listening questions use the combination form.
+
+    if (current.type === "listening") {
+
+        currentFormat = "mc";
+
+    }
 
     renderQuestion();
 
@@ -2680,12 +2640,142 @@ function renderQuestion() {
 // 18. ANSWER INPUTS
 // ==============================================
 
+// ----------------------------------------------
+// Listening identification form
+// ----------------------------------------------
+
+function renderListeningAnswer() {
+
+    return `
+
+        <form id="listeningAnswerForm" class="stack">
+
+            <div class="field">
+
+                <label for="selectedSong">
+
+                    Identify the composition
+
+                </label>
+
+                <select
+                    id="selectedSong"
+                    required
+                >
+
+                    <option value="">
+
+                        Select a composition...
+
+                    </option>
+
+                    ${allSongTitles.map(title => `
+
+                        <option value="${esc(title)}">
+
+                            ${esc(title)}
+
+                        </option>
+
+                    `).join("")}
+
+                </select>
+
+                <small class="muted">
+
+                    ${allSongTitles.length}
+                    compositions available
+
+                </small>
+
+            </div>
+
+
+            <div class="field">
+
+                <label for="selectedComposer">
+
+                    Identify the composer
+
+                </label>
+
+                <select
+                    id="selectedComposer"
+                    required
+                >
+
+                    <option value="">
+
+                        Select a composer...
+
+                    </option>
+
+                    ${allComposerNames.map(composer => `
+
+                        <option value="${esc(composer)}">
+
+                            ${esc(composer)}
+
+                        </option>
+
+                    `).join("")}
+
+                </select>
+
+                <small class="muted">
+
+                    ${allComposerNames.length}
+                    composers available
+
+                </small>
+
+            </div>
+
+
+            <button
+                id="submitListening"
+                class="primary full-width"
+                type="submit"
+            >
+
+                Submit answer
+
+            </button>
+
+
+            <p class="answer-hint">
+
+                Both the composition and composer
+                must be correct to receive a mark.
+
+            </p>
+
+        </form>
+
+    `;
+
+}
 
 // ----------------------------------------------
 // 18.1 Multiple-choice options
 // ----------------------------------------------
 
 function renderOptions(question) {
+
+    // Special answer form for listening questions.
+
+    if (question.type === "listening") {
+
+        return renderListeningAnswer();
+
+    }
+
+
+    // Keep the existing multiple-choice code below.
+
+    const options = shuffle(
+        unique(question.options)
+    );
 
     const options = shuffle(
         unique(question.options)
@@ -2870,6 +2960,122 @@ function revealFlashcard() {
 // ----------------------------------------------
 
 function bindAnswerControls() {
+
+    // Listening combination answer submission.
+
+    if ($("listeningAnswerForm")) {
+
+        $("listeningAnswerForm").onsubmit = event => {
+
+            event.preventDefault();
+
+            if (questionAnswered || !current) {
+                return;
+            }
+
+
+            const selectedSong =
+                $("selectedSong").value;
+
+            const selectedComposer =
+                $("selectedComposer").value;
+
+
+            if (!selectedSong || !selectedComposer) {
+
+                toast(
+                    "Please select both the composition and composer."
+                );
+
+                return;
+
+            }
+
+
+            // Evaluate each selection independently.
+
+            const songCorrect =
+                selectedSong === current.song.title;
+
+            const composerCorrect =
+                selectedComposer === current.song.composer;
+
+
+            // Both must be correct.
+
+            const correct =
+                songCorrect && composerCorrect;
+
+
+            const answer =
+                `${selectedSong} — ${selectedComposer}`;
+
+
+            // Prevent changes after submission.
+
+            $("selectedSong").disabled = true;
+
+            $("selectedComposer").disabled = true;
+
+            $("submitListening").disabled = true;
+
+
+            // Submit using existing scoring system.
+
+            submitResult(correct, answer);
+
+
+            // Show individual feedback during practice,
+            // but not during the mock exam.
+
+            if (!round.isMock) {
+
+                const details = document.createElement("div");
+
+                details.className = "panel";
+
+                details.innerHTML = `
+
+                    <p>
+
+                        <strong>Composition:</strong>
+
+                        ${songCorrect
+                            ? "✓ Correct"
+                            : "✕ Incorrect"}
+
+                    </p>
+
+                    <p>
+
+                        <strong>Composer:</strong>
+
+                        ${composerCorrect
+                            ? "✓ Correct"
+                            : "✕ Incorrect"}
+
+                    </p>
+
+                    <p>
+
+                        <strong>Score:</strong>
+
+                        ${correct ? "1 / 1" : "0 / 1"}
+
+                    </p>
+
+                `;
+
+                $("feedback").prepend(details);
+
+            }
+
+        };
+
+    }
+
+
+    // Keep all the original answer controls below.
 
     document
         .querySelectorAll(".options button")
